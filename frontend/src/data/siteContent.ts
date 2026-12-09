@@ -1,8 +1,8 @@
 export const REPO_INFO = {
   name: "PipelineGuardian",
-  repoUrl: "https://github.com/BadalSinghh/pipelineguardian",
-  reviewUrl: "https://github.com/BadalSinghh/pipelineguardian/blob/main/PROJECT_REVIEW.md",
-  archiveUrl: "https://github.com/BadalSinghh/pipelineguardian/blob/main/audit/ARCHIVE.md",
+  repoUrl: "https://github.com/arushiiii18/pipelineguardian",
+  reviewUrl: "https://github.com/arushiiii18/pipelineguardian/blob/main/PROJECT_REVIEW.md",
+  archiveUrl: "https://github.com/arushiiii18/pipelineguardian/blob/main/audit/ARCHIVE.md",
   liveDemoFrontend: "https://pipelineguardian-eight.vercel.app/",
   liveDemoBackend: "https://pipelineguardian-api.onrender.com/",
   baselineCommit: "d150607",
@@ -11,7 +11,7 @@ export const REPO_INFO = {
   provider: "Groq",
 };
 
-// Set `pdfUrl` to "/pipelineguardian-paper.pdf" once the compiled PDF is placed in frontend/public/.
+// Set `pdfUrl` to the manuscript path served from frontend/public/.
 export const PAPER_CONFIG: {
   title: string;
   subtitle: string;
@@ -20,8 +20,8 @@ export const PAPER_CONFIG: {
 } = {
   title: "PipelineGuardian",
   subtitle: "Automated Engineering-Correctness Auditing for Machine Learning Pipelines",
-  statusLabel: "Technical Review & Phase 10 Artifacts · PDF Pending Publication Freeze",
-  pdfUrl: null,
+  statusLabel: "IEEE Manuscript Available · Technical Review & Phase 10 Artifacts",
+  pdfUrl: "/PipelineGuardian_IEEE-format.docx",
 };
 
 export interface ArchNodeSpec {
