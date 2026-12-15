@@ -34,6 +34,7 @@ const ROUTE_VARIANTS: Record<string, { variant: PipelineVariant; intensity: Pipe
   "/docs": { variant: "docs", intensity: "subtle", defaultStage: "parse" },
   "/about": { variant: "about", intensity: "low", defaultStage: "pipelineguardian" },
   "/audit": { variant: "audit", intensity: "low", defaultStage: "upload" },
+  "/auth": { variant: "audit", intensity: "subtle", defaultStage: "parse" },
 };
 
 const PipelineContext = createContext<PipelineContextValue | null>(null);

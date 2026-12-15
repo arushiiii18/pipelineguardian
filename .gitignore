@@ -12,3 +12,6 @@ eval/yang_corpus/notebooks/
 frontend/node_modules/
 frontend/dist/
 *.tsbuildinfo
+data/
+*.db
+*.sqlite*

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import {
   AlertCircle,
   AlertTriangle,
   FileCode,
   FileSpreadsheet,
+  LogOut,
   Play,
   RefreshCw,
   Server,
@@ -15,13 +17,13 @@ import {
   checkApiCapabilities,
   checkApiHealth,
   extractNotebookCode,
-  getDefaultApiUrl,
   runSimulatedPreviewAudit,
   submitLiveAudit,
 } from "../api/auditClient";
 import { CodeBlock } from "../components/CodeBlock";
 import { FindingViewer } from "../components/FindingViewer";
 import { PipelineTraceBar } from "../components/PipelineBackground";
+import { useAuth } from "../context/AuthContext";
 import { usePipeline } from "../context/PipelineContext";
 import { COMMON_EVALUATION_ROWS } from "../data/evaluation";
 import { REPO_FIXTURES } from "../data/fixtures";
@@ -122,7 +124,8 @@ function mapAuditStatusToTrace(status: AuditStatus): {
 }
 
 export function AuditPage() {
-  const [apiUrl, setApiUrl] = useState(getDefaultApiUrl);
+  const { user, token, apiUrl, setApiUrl, signOut, invalidateSession } = useAuth();
+  const navigate = useNavigate();
   const [backendHealthy, setBackendHealthy] = useState<boolean | null>(null);
   const [capabilities, setCapabilities] = useState<ApiCapabilities | null>(null);
   const [executionMode, setExecutionMode] = useState<"live" | "preview">("live");
@@ -279,6 +282,7 @@ export function AuditPage() {
           dataFile,
           targetCol,
           condition: selectedArch,
+          token,
         });
         setReport(liveReport);
         setReportArchLabel(`${activeArchMeta.label} · Live POST /audit`);
@@ -291,6 +295,11 @@ export function AuditPage() {
         }
       }
     } catch (err) {
+      if (err instanceof AuditRequestError && (err.statusCode === 401 || err.statusCode === 403)) {
+        invalidateSession();
+        navigate("/auth?next=/audit", { replace: true });
+        return;
+      }
       if (err instanceof AuditRequestError && err.statusCode === 503) {
         setErrorMessage(err.message);
         setStatus("dependency_unavailable");
@@ -411,6 +420,24 @@ export function AuditPage() {
               <RefreshCw size={13} aria-hidden="true" />
               Ping
             </button>
+            {user && (
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+                <span className="mono" style={{ fontSize: "0.73rem", color: "var(--ink-secondary)" }}>
+                  {user.email}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={async () => {
+                    await signOut();
+                    navigate("/auth?next=/audit", { replace: true });
+                  }}
+                >
+                  <LogOut size={13} aria-hidden="true" />
+                  Sign Out
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

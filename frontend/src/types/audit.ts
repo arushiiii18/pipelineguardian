@@ -34,6 +34,26 @@ export interface ApiCapabilities {
   default_condition: string;
   conditions: string[];
   llm_configured: boolean;
+  auth_required_for_audit?: boolean;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  full_name?: string | null;
+  email_verified: boolean;
+}
+
+export interface AuthSessionResponse {
+  access_token: string;
+  token_type: string;
+  expires_at: number;
+  user: AuthUser;
+}
+
+export interface AuthConfig {
+  smtp_configured: boolean;
+  session_ttl_seconds: number;
 }
 
 export type AuditStatus =

@@ -13,27 +13,44 @@ Run locally: uvicorn pipelineguardian.api:app --reload
 import ast
 import os
 import tempfile
+from contextlib import asynccontextmanager
+
 import pandas as pd
 from dotenv import load_dotenv
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from pipelineguardian import agent
+from pipelineguardian.auth.db import init_db
+from pipelineguardian.auth.dependencies import require_authenticated_user
+from pipelineguardian.auth.router import router as auth_router
 from pipelineguardian.conditions import AuditCondition, run_audit
 from pipelineguardian.models import AuditReport
 from pipelineguardian.tools.notebook_parser import load_source
 
-app = FastAPI(title="PipelineGuardian API")
+load_dotenv()
 
-# CORS wide open deliberately: this is a public audit tool with no user data
-# persistence and no auth, so there's nothing sensitive to protect by
-# restricting origins. Tighten this if that ever changes.
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="PipelineGuardian API", lifespan=lifespan)
+
+# Support explicit ALLOWED_ORIGINS comma-separated list while keeping wildcard fallback
+# compatible with local dev and cross-origin Vercel previews (Bearer token auth only).
+_raw_origins = os.environ.get("ALLOWED_ORIGINS", "*").strip()
+_cors_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()] or ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(auth_router)
 
 
 def _is_llm_configured() -> bool:
@@ -88,6 +105,7 @@ def capabilities():
             AuditCondition.HYBRID.value,
         ],
         "llm_configured": _is_llm_configured(),
+        "auth_required_for_audit": True,
     }
 
 
@@ -97,6 +115,7 @@ async def audit_endpoint(
     data_file: UploadFile | None = File(None, description="Optional CSV for schema_inspector"),
     target_col: str | None = Form(None),
     condition: str | None = Form(None),
+    _current_user: dict = Depends(require_authenticated_user),
 ):
     filename = source_file.filename or "upload.py"
     lower_filename = filename.lower()
