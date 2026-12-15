@@ -1,5 +1,0 @@
-condition,N,macro_f1,pre_f1,overlap_f1,multi_f1
-rule_only,44,0.3757,0.6923,0.0,0.4348
-llm_only,44,0.4889,0.8,0.0,0.6667
-llm_with_context,44,0.5302,0.8,0.0,0.7907
-hybrid,44,0.4781,0.6275,0.125,0.6818
