@@ -127,8 +127,8 @@ pytest tests/ --ignore=tests/test_statistics_reproducibility.py -v
 
 ## Live Demo
 
-- **Frontend:** https://pipelineguardian-eight.vercel.app/
-- **Backend:** https://pipelineguardian-api.onrender.com/ *(Render free tier; cold start ~30–50s)*
+- **Frontend:** https://pipelineguardian-eight.vercel.app/ *(includes JWT-based authentication via [AuthPage.tsx](frontend/src/pages/AuthPage.tsx) and [pipelineguardian/auth/](pipelineguardian/auth/router.py) protecting `/audit`)*
+- **Backend:** https://pipelineguardian-api-sqs3.onrender.com/ *(Render free tier; cold start ~30–50s)*
 
 Suggested synthetic fixtures in [eval/synthetic_notebooks/](eval/synthetic_notebooks/) for production CLI/API testing:
 - `01_scaler_leak.py` (preprocessing leakage)
