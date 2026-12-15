@@ -2,8 +2,10 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { MotionConfig } from "motion/react";
 import { BootProvider } from "./context/BootContext";
+import { AuthProvider } from "./context/AuthContext";
 import { PipelineProvider } from "./context/PipelineContext";
 import { Layout } from "./components/Layout";
+import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PipelineTraceBar } from "./components/PipelineBackground";
 import { HomePage } from "./pages/HomePage";
 
@@ -33,6 +35,9 @@ const AboutPage = lazy(() =>
 );
 const AuditPage = lazy(() =>
   import("./pages/AuditPage").then((m) => ({ default: m.AuditPage }))
+);
+const AuthPage = lazy(() =>
+  import("./pages/AuthPage").then((m) => ({ default: m.AuthPage }))
 );
 
 const ROUTE_FALLBACK_STEPS = [
@@ -67,25 +72,35 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
         <BootProvider>
-          <PipelineProvider>
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route element={<Layout />}>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/product" element={<ProductPage />} />
-                  <Route path="/how-it-works" element={<HowItWorksPage />} />
-                  <Route path="/research" element={<ResearchPage />} />
-                  <Route path="/evaluation" element={<EvaluationPage />} />
-                  <Route path="/architecture" element={<ArchitecturePage />} />
-                  <Route path="/findings" element={<FindingsPage />} />
-                  <Route path="/docs" element={<DocsPage />} />
-                  <Route path="/about" element={<AboutPage />} />
-                  <Route path="/audit" element={<AuditPage />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Route>
-              </Routes>
-            </Suspense>
-          </PipelineProvider>
+          <AuthProvider>
+            <PipelineProvider>
+              <Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  <Route element={<Layout />}>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/product" element={<ProductPage />} />
+                    <Route path="/how-it-works" element={<HowItWorksPage />} />
+                    <Route path="/research" element={<ResearchPage />} />
+                    <Route path="/evaluation" element={<EvaluationPage />} />
+                    <Route path="/architecture" element={<ArchitecturePage />} />
+                    <Route path="/findings" element={<FindingsPage />} />
+                    <Route path="/docs" element={<DocsPage />} />
+                    <Route path="/about" element={<AboutPage />} />
+                    <Route path="/auth" element={<AuthPage />} />
+                    <Route
+                      path="/audit"
+                      element={
+                        <ProtectedRoute>
+                          <AuditPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Route>
+                </Routes>
+              </Suspense>
+            </PipelineProvider>
+          </AuthProvider>
         </BootProvider>
       </BrowserRouter>
     </MotionConfig>

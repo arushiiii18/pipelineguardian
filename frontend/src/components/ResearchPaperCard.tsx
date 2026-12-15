@@ -3,6 +3,7 @@ import { PAPER_CONFIG, REPO_INFO } from "../data/siteContent";
 
 export function ResearchPaperCard() {
   const hasPdf = Boolean(PAPER_CONFIG.pdfUrl);
+  const isDocx = Boolean(PAPER_CONFIG.pdfUrl?.toLowerCase().endsWith(".docx"));
 
   return (
     <article
@@ -42,7 +43,11 @@ export function ResearchPaperCard() {
         </div>
 
         <span className="mono" style={{ fontSize: "0.71rem", color: "var(--ink-muted)", letterSpacing: "0.04em" }}>
-          {hasPdf ? "PDF MANUSCRIPT · AVAILABLE" : `BASELINE ${REPO_INFO.baselineCommit} · PHASE 10`}
+          {hasPdf
+            ? isDocx
+              ? "IEEE MANUSCRIPT (.DOCX) · AVAILABLE"
+              : "PDF MANUSCRIPT · AVAILABLE"
+            : `BASELINE ${REPO_INFO.baselineCommit} · PHASE 10`}
         </span>
       </div>
 
@@ -116,7 +121,7 @@ export function ResearchPaperCard() {
             className="btn btn--secondary btn--sm"
           >
             <Download size={14} aria-hidden="true" />
-            <span>Download PDF</span>
+            <span>{isDocx ? "Download Paper (.docx)" : "Download PDF"}</span>
           </a>
         ) : (
           <button

@@ -1,8 +1,17 @@
-import type { ApiCapabilities, AuditReport, Issue } from "../types/audit";
+import type {
+  ApiCapabilities,
+  AuditReport,
+  AuthConfig,
+  AuthSessionResponse,
+  AuthUser,
+  Issue,
+} from "../types/audit";
 import { REPO_FIXTURES } from "../data/fixtures";
 
 export const DEFAULT_LOCAL_API_URL = "http://localhost:8000";
 export const DEFAULT_PROD_API_URL = "https://pipelineguardian-api-sqs3.onrender.com";
+
+const API_URL_STORAGE_KEY = "pg_api_base_url";
 
 export class AuditRequestError extends Error {
   statusCode: number;
@@ -15,9 +24,31 @@ export class AuditRequestError extends Error {
 
 export function getDefaultApiUrl(): string {
   if (typeof window === "undefined") return DEFAULT_PROD_API_URL;
+  try {
+    const saved = window.localStorage.getItem(API_URL_STORAGE_KEY);
+    if (saved && saved.trim()) return saved.trim().replace(/\/$/, "");
+  } catch {
+    // Ignore storage read errors in restricted contexts
+  }
   const host = window.location.hostname;
   const isLocal = host === "localhost" || host === "127.0.0.1" || host === "";
   return isLocal ? DEFAULT_LOCAL_API_URL : DEFAULT_PROD_API_URL;
+}
+
+export function savePreferredApiUrl(url: string): string {
+  const cleaned = url.trim().replace(/\/$/, "");
+  if (typeof window !== "undefined") {
+    try {
+      if (cleaned) {
+        window.localStorage.setItem(API_URL_STORAGE_KEY, cleaned);
+      } else {
+        window.localStorage.removeItem(API_URL_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage write errors
+    }
+  }
+  return cleaned || getDefaultApiUrl();
 }
 
 /**
@@ -107,6 +138,7 @@ export async function submitLiveAudit(params: {
   dataFile?: File | null;
   targetCol?: string;
   condition?: string;
+  token?: string | null;
 }): Promise<AuditReport> {
   const cleanUrl = params.baseUrl.trim().replace(/\/$/, "");
   const formData = new FormData();
@@ -121,8 +153,14 @@ export async function submitLiveAudit(params: {
     formData.append("condition", params.condition.trim());
   }
 
+  const headers: Record<string, string> = {};
+  if (params.token) {
+    headers.Authorization = `Bearer ${params.token}`;
+  }
+
   const res = await fetch(`${cleanUrl}/audit`, {
     method: "POST",
+    headers,
     body: formData,
   });
 
@@ -135,6 +173,95 @@ export async function submitLiveAudit(params: {
   }
 
   return (await res.json()) as AuditReport;
+}
+
+async function authJsonRequest<T>(
+  baseUrl: string,
+  path: string,
+  options: { method?: string; body?: unknown; token?: string | null } = {}
+): Promise<T> {
+  const cleanUrl = baseUrl.trim().replace(/\/$/, "");
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`;
+  }
+
+  const res = await fetch(`${cleanUrl}${path}`, {
+    method: options.method ?? "GET",
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new AuditRequestError(
+      err.detail || `Request failed with HTTP ${res.status}`,
+      res.status
+    );
+  }
+  return (await res.json()) as T;
+}
+
+export async function fetchAuthConfig(baseUrl: string): Promise<AuthConfig | null> {
+  try {
+    return await authJsonRequest<AuthConfig>(baseUrl, "/auth/config");
+  } catch {
+    return null;
+  }
+}
+
+export async function registerWithEmail(
+  baseUrl: string,
+  payload: { email: string; password: string; full_name?: string }
+): Promise<AuthSessionResponse> {
+  return authJsonRequest<AuthSessionResponse>(baseUrl, "/auth/register", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function loginWithEmail(
+  baseUrl: string,
+  payload: { email: string; password: string }
+): Promise<AuthSessionResponse> {
+  return authJsonRequest<AuthSessionResponse>(baseUrl, "/auth/login", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function fetchCurrentUser(baseUrl: string, token: string): Promise<AuthUser> {
+  return authJsonRequest<AuthUser>(baseUrl, "/auth/me", { token });
+}
+
+export async function logoutSession(baseUrl: string, token: string): Promise<void> {
+  await authJsonRequest<{ status: string }>(baseUrl, "/auth/logout", {
+    method: "POST",
+    token,
+  }).catch(() => undefined);
+}
+
+export async function requestPasswordReset(
+  baseUrl: string,
+  email: string
+): Promise<{ status: string; message: string; email_sent: boolean }> {
+  return authJsonRequest(baseUrl, "/auth/forgot-password", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+export async function confirmPasswordReset(
+  baseUrl: string,
+  payload: { token: string; new_password: string }
+): Promise<{ status: string; message: string }> {
+  return authJsonRequest(baseUrl, "/auth/reset-password", {
+    method: "POST",
+    body: payload,
+  });
 }
 
 /**
